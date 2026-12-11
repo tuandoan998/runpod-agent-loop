@@ -4,19 +4,7 @@ Bash scripts that start, set up, use and stop a [RunPod](https://www.runpod.io) 
 
 Walkthrough: [Auto start, use and stop RunPod GPU pods from the terminal](https://tuandoan998.github.io/posts/2026/12/runpod-automation/)
 
-```
-laptop                                   RunPod pod (disposable)
-──────                                   ───────────────────────
-gpu_up.sh [--loop] ─── GraphQL ──▶ try A5000 → 3090 → A4500 → L4 → 4090 (Secure, then Community)
-   │  writes ~/.ssh/config.d/runpod-<alias> (host key pinned per pod)
-   │  sends ~/.infra/{env, stop_pod.sh, deploy_key} (mode 600)
-   └─ ssh: bootstrap.sh ──────────▶ watchdog · tools · deploy key · clone/fetch · pre-push guard · ./init.sh
-                                     --loop: tmux "agent" → agent_loop.sh
-                                        pick feature → claude -p → (usage limit? sleep to reset)
-                                        → auto-commit → review → verify → push branch
-                                        end: summary via ntfy → stop_pod.sh
-gpu_down.sh  (stop or --terminate)    gpu_status.sh --start  (resume + set up again)
-```
+![Laptop scripts drive the RunPod API and the pod; the pod clones from GitHub, pushes branches, reports to your phone and stops itself](docs/images/overview.svg)
 
 ## Install
 
@@ -68,6 +56,8 @@ On the laptop you need `bash`, `curl` ≥ 7.55, `jq`, `ssh`, and `gh` (for the d
 
 ## Daily use
 
+![Pod lifecycle: deploying, waiting for SSH, setting up, running, stopped, terminated](docs/images/pod-lifecycle.svg)
+
 ```bash
 infra/runpod/gpu_list.sh             # what's in stock (copy ids into GPU_CANDIDATES)
 infra/runpod/gpu_up.sh               # 2–10 min
@@ -86,6 +76,8 @@ ssh myproject-gpu -t tmux attach -t agent    # optional: watch it, detach with C
 ```
 
 ## The agent loop needs a harness
+
+![One iteration of the agent loop: pick a feature, run a Claude session, handle usage limits, auto-commit, review, verify and push](docs/images/agent-loop.svg)
 
 `agent_loop.sh` expects these files in the repo: `feature_list.json`, `scripts/harness.py` (it imports `load` and `eligible`), `scripts/verify.sh`, `progress.md`, `CLAUDE.md`, and the skills `.claude/skills/verify-feature` and `end-session`. Set `PROTECTED_RE` to the paths an unattended session must not touch. `gpu_up.sh`, `gpu_down.sh` and `bootstrap.sh` work without the harness.
 
